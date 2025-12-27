@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محرر الملف الشخصي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        .profile-card {
+            width: 100%;
+            max-width: 500px;
+            background-color: #f5b91b; /* اللون الأصفر في الصورة */
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .content-area {
+            background-color: white;
+            margin: 10px;
+            margin-right: 150px; /* ترك مساحة للجانب الأصفر الأيمن */
+            padding: 20px;
+            min-height: 400px;
+        }
+
+        .photo-box {
+            width: 120px;
+            height: 140px;
+            border: 2px solid #ddd;
+            background-color: #eee;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .photo-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        input[type="text"], textarea {
+            border: none;
+            border-bottom: 1px dashed #ccc;
+            width: 100%;
+            padding: 2px 5px;
+            outline: none;
+            background: transparent;
+        }
+
+        input[type="text"]:focus {
+            border-bottom: 1px solid #f5b91b;
+        }
+
+        .label {
+            font-weight: bold;
+            color: #444;
+            margin-top: 10px;
+            display: block;
+        }
+
+        @media print {
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body class="p-4 flex flex-col items-center">
+
+    <div class="no-print mb-6 text-center">
+        <h1 class="text-2xl font-bold mb-2">محرر الملف الشخصي التفاعلي</h1>
+        <p class="text-gray-600">املأ بياناتك واضغط على "تحميل PDF" بالأسفل</p>
+    </div>
+
+    <!-- بطاقة الملف الشخصي -->
+    <div id="profile-document" class="profile-card relative p-2">
+        <!-- الجزء العلوي (الشريط الرمادي) -->
+        <div class="bg-gray-400 text-white text-xs px-2 py-1 flex justify-between items-center mb-2">
+            <span>2 A PERSONAL PROFILE</span>
+            <span>netlinks</span>
+        </div>
+
+        <div class="flex">
+            <!-- الجانب الأيمن (البيانات) -->
+            <div class="flex-grow bg-white p-4 m-1 rounded-sm shadow-inner" style="min-height: 500px;">
+                <div class="mb-4">
+                    <input type="text" id="nameInput" placeholder="اكتب اسمك هنا (مثلاً: Jill Mauer)" class="text-xl font-bold text-gray-800 mb-2">
+                    
+                    <div class="photo-box mb-4" onclick="document.getElementById('fileInput').click()">
+                        <span id="photoPlaceholder" class="text-gray-400 text-xs text-center p-2">اضغط لإضافة صورتك</span>
+                        <img id="profileImage" class="hidden">
+                    </div>
+                    <input type="file" id="fileInput" class="hidden" accept="image/*" onchange="previewImage(event)">
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <span class="text-xs font-bold text-gray-500 uppercase">MY PROFILE</span>
+                        <label class="label">Hometown (المدينة)</label>
+                        <input type="text" placeholder="مثال: Chicago">
+                    </div>
+                    
+                    <div>
+                        <label class="label">Occupation (الوظيفة)</label>
+                        <input type="text" placeholder="مثال: Student">
+                    </div>
+
+                    <div>
+                        <label class="label">Languages (اللغات)</label>
+                        <input type="text" placeholder="مثال: English, Arabic">
+                    </div>
+
+                    <div class="pt-4 border-t border-gray-100">
+                        <span class="text-xs font-bold text-gray-500 uppercase">INTERESTS (الاهتمامات)</span>
+                        
+                        <label class="label">Music</label>
+                        <input type="text" placeholder="أنواع الموسيقى المفضلة">
+                        
+                        <label class="label">Movies</label>
+                        <input type="text" placeholder="أفلامك المفضلة">
+                        
+                        <label class="label">TV</label>
+                        <input type="text" placeholder="برامج التلفاز">
+                        
+                        <label class="label">Sport</label>
+                        <input type="text" placeholder="رياضتك المفضلة">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- أزرار التحكم -->
+    <div class="no-print mt-8 flex gap-4">
+        <button onclick="downloadPDF()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-full transition shadow-lg">
+            تحميل الملف كـ PDF
+        </button>
+        <button onclick="window.location.reload()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-6 rounded-full transition">
+            إعادة تعيين
+        </button>
+    </div>
+
+    <script>
+        function previewImage(event) {
+            const reader = new FileReader();
+            reader.onload = function() {
+                const output = document.getElementById('profileImage');
+                const placeholder = document.getElementById('photoPlaceholder');
+                output.src = reader.result;
+                output.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+            };
+            reader.readAsDataURL(event.target.files[0]);
+        }
+
+        function downloadPDF() {
+            const element = document.getElementById('profile-document');
+            const opt = {
+                margin:       0.5,
+                filename:     'my_profile.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+
+            // تشغيل التحميل
+            html2pdf().set(opt).from(element).save();
+        }
+    </script>
+</body>
+</html>
+
